@@ -14,6 +14,7 @@ from PyQt5.QtWidgets import (
     QRadioButton, QInputDialog
 )
 from PyQt5.QtWidgets import QUndoStack, QUndoCommand
+from PyQt5.QtGui import QColor, QBrush
 
 from graphview import GraphView, GraphNode, GraphEdge, OptionEdge
 from model import DlgRow
@@ -251,6 +252,7 @@ class MainWindow(QMainWindow):
         self.autosave_timer.timeout.connect(self._autosave_tick)
         self.autosave_timer.start()
         self.undo_stack.indexChanged.connect(lambda *_: self._mark_modified())
+        self.dark_mode_enabled = True
 
         self._setup_ui()
         self._create_actions()
@@ -258,7 +260,10 @@ class MainWindow(QMainWindow):
 
     # ---------- UI ----------
     def _setup_ui(self):
+        self.apply_window_theme(self.dark_mode_enabled)
+
         self.scene = QGraphicsScene()
+        self.scene.setBackgroundBrush(QBrush(QColor("#121212") if self.dark_mode_enabled else QColor("#ffffff")))
         self.view = GraphView(self.scene, self)
         self.setCentralWidget(self.view)
 
@@ -293,6 +298,7 @@ class MainWindow(QMainWindow):
         self.auto_compact_action = QAction("Auto &Compact", self, triggered=self.on_auto_compact, shortcut="Ctrl+Shift+F")
         self.spacing_shrink_action = QAction("Narrower Gaps", self, triggered=lambda: self.bump_spacing(0.85), shortcut="Ctrl+[")
         self.spacing_expand_action = QAction("Wider Gaps", self, triggered=lambda: self.bump_spacing(1.15), shortcut="Ctrl+]")
+        self.toggle_dark_mode_action = QAction("Dark Mode", self, checkable=True, checked=self.dark_mode_enabled, triggered=self.on_toggle_dark_mode)
 
         # Toggle: show/hide
         self.toggle_empty_action = QAction("Show Empty Nodes", self, checkable=True, checked=self.show_empty_nodes)
@@ -343,6 +349,8 @@ class MainWindow(QMainWindow):
         layout_menu = self.menuBar().addMenu("&Layout")
         for a in [self.layout_tree_vert_action, self.layout_tree_horiz_action, self.layout_sugiyama_action]:
             layout_menu.addAction(a)
+        layout_menu.addSeparator()
+        layout_menu.addAction(self.toggle_dark_mode_action)
         layout_menu.addSeparator()
         for a in [self.format_spacing_action, self.auto_compact_action, self.spacing_shrink_action, self.spacing_expand_action]:
             layout_menu.addAction(a)
@@ -428,6 +436,78 @@ class MainWindow(QMainWindow):
         else:
             # пользователь отказался — уберём файл, чтобы не спрашивать снова
             self._remove_autosave()
+
+    def on_toggle_dark_mode(self):
+        self.dark_mode_enabled = self.toggle_dark_mode_action.isChecked()
+        import graphview
+        graphview.apply_theme('dark' if self.dark_mode_enabled else 'light')
+        self.apply_window_theme(self.dark_mode_enabled)
+        if self.scene:
+            self.scene.setBackgroundBrush(QBrush(QColor("#121212") if self.dark_mode_enabled else QColor("#ffffff")))
+            # Refresh all items
+            for item in self.scene.items():
+                item.update()
+        self.status_bar.showMessage(f"Theme switched to {'Dark' if self.dark_mode_enabled else 'Light'}", 2000)
+
+    def apply_window_theme(self, is_dark: bool):
+        if is_dark:
+            self.setStyleSheet("""
+                QMainWindow, QDialog {
+                    background-color: #121212;
+                    color: #E0E0E0;
+                }
+                QMenuBar {
+                    background-color: #1E1E1E;
+                    color: #E0E0E0;
+                }
+                QMenuBar::item:selected {
+                    background-color: #333333;
+                }
+                QMenu {
+                    background-color: #1E1E1E;
+                    color: #E0E0E0;
+                    border: 1px solid #444444;
+                }
+                QMenu::item:selected {
+                    background-color: #7b1fa2;
+                    color: #FFFFFF;
+                }
+                QStatusBar {
+                    background-color: #1E1E1E;
+                    color: #bb86fc;
+                }
+                QPushButton {
+                    background-color: #2c2c2c;
+                    color: #E0E0E0;
+                    border: 1px solid #444444;
+                    padding: 5px 15px;
+                    border-radius: 4px;
+                }
+                QPushButton:hover {
+                    background-color: #3d3d3d;
+                    border: 1px solid #bb86fc;
+                }
+                QPushButton:pressed {
+                    background-color: #7b1fa2;
+                    color: #FFFFFF;
+                }
+                QLineEdit, QPlainTextEdit, QSpinBox {
+                    background-color: #1E1E1E;
+                    color: #E0E0E0;
+                    border: 1px solid #444444;
+                    padding: 3px;
+                    selection-background-color: #7b1fa2;
+                }
+                QLabel {
+                    color: #E0E0E0;
+                }
+                QGraphicsView {
+                    border: none;
+                    background-color: #121212;
+                }
+            """)
+        else:
+            self.setStyleSheet("")
 
     def focus_on_index(self, idx: int):
         node = self.nodes.get(idx)

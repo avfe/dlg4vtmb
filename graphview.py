@@ -16,24 +16,55 @@ from PyQt5.QtWidgets import (
 )
 
 # Цвета/стили
-NODE_COLORS = {
-    'npc': QColor("#e0f0ff"),
-    'pc': QColor("#fff0e0"),
-    'border': QColor("#555555"),
-    'text': QColor("#000000"),
+THEMES = {
+    'light': {
+        'node_npc': QColor("#e0f0ff"),
+        'node_pc': QColor("#fff0e0"),
+        'node_border': QColor("#555555"),
+        'node_text': QColor("#000000"),
+        'edge_normal': (QPen(QColor("#555555"), 1.8), QBrush(QColor("#555555"))),
+        'edge_dim': (QPen(QColor("#c9c9c9"), 1.0), QBrush(QColor("#c9c9c9"))),
+        'edge_hi': (QPen(QColor("#007bff"), 2.6), QBrush(QColor("#007bff"))),
+        'opt_edge': QPen(QColor("#8a9099"), 1.4),
+        'opt_dim': QPen(QColor("#d1d5db"), 1.0),
+        'opt_hi': QPen(QColor("#2ecc71"), 2.2),
+    },
+    'dark': {
+        'node_npc': QColor("#2c2c2c"),
+        'node_pc': QColor("#3d3d3d"),
+        'node_border': QColor("#444444"),
+        'node_text': QColor("#e0e0e0"),
+        'edge_normal': (QPen(QColor("#7b1fa2"), 1.8), QBrush(QColor("#7b1fa2"))),
+        'edge_dim': (QPen(QColor("#4a4a4a"), 1.0), QBrush(QColor("#4a4a4a"))),
+        'edge_hi': (QPen(QColor("#bb86fc"), 2.6), QBrush(QColor("#bb86fc"))),
+        'opt_edge': QPen(QColor("#666666"), 1.4),
+        'opt_dim': QPen(QColor("#444444"), 1.0),
+        'opt_hi': QPen(QColor("#03dac6"), 2.2),
+    }
 }
 
-# Основные стрелки PC→NPC (синий), вторичные связи NPC→PC — сплошные и зелёные при подсветке
-EDGE_STYLES = {
-    'normal': (QPen(QColor("#555555"), 1.8), QBrush(QColor("#555555"))),
-    'dim': (QPen(QColor("#c9c9c9"), 1.0), QBrush(QColor("#c9c9c9"))),
-    'highlight': (QPen(QColor("#007bff"), 2.6), QBrush(QColor("#007bff"))),
+NODE_COLORS = {}
+EDGE_STYLES = {}
 
-    # NPC→PC (варианты)
-    'option': QPen(QColor("#8a9099"), 1.4),
-    'option_dim': QPen(QColor("#d1d5db"), 1.0),
-    'option_hi': QPen(QColor("#2ecc71"), 2.2),
-}
+def apply_theme(theme_name: str):
+    t = THEMES.get(theme_name, THEMES['dark'])
+    NODE_COLORS.update({
+        'npc': t['node_npc'],
+        'pc': t['node_pc'],
+        'border': t['node_border'],
+        'text': t['node_text'],
+    })
+    EDGE_STYLES.update({
+        'normal': t['edge_normal'],
+        'dim': t['edge_dim'],
+        'highlight': t['edge_hi'],
+        'option': t['opt_edge'],
+        'option_dim': t['opt_dim'],
+        'option_hi': t['opt_hi'],
+    })
+
+# Set initial theme (dark by default as user liked it)
+apply_theme('dark')
 
 NODE_WIDTH, NODE_HEIGHT = 300, 90
 MAX_TEXT_LEN = 90
